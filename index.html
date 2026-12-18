@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Depósito Admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Depósito">
+<meta name="theme-color" content="#0E1116">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" id="ati" href="">
+<style>
+:root{--bg:#0E1116;--card:#161B22;--bd:#2B3340;--tx:#E6EDF3;--mu:#8B97A8;--gold:#FFC91E;--ok:#7EE08F;--bad:#FF6B6B;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;overscroll-behavior:none}
+header{padding:calc(10px + var(--st)) 14px 10px;background:#0B0E13;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px}
+header .t{flex:1;line-height:1.1}
+header .t b{color:var(--gold);font-size:17px;letter-spacing:.5px}
+header .t small{display:block;color:var(--mu);font-size:11px;margin-top:2px}
+#chip{font-size:12px;color:var(--mu);white-space:nowrap}
+#chip.ok{color:var(--ok)}#chip.mal{color:var(--bad)}#chip.cargando{color:var(--gold)}
+.ib{background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:10px;width:42px;height:42px;font-size:20px}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 20px}
+nav{display:flex;background:#0B0E13;border-top:1px solid var(--bd);padding-bottom:var(--sb)}
+nav button{flex:1;background:none;border:0;color:var(--mu);padding:9px 2px 8px;font-size:11px;letter-spacing:.4px}
+nav button span{display:block;font-size:21px;line-height:1.1}
+nav button.on{color:var(--gold)}
+.vista{display:none}.vista.on{display:block}
+input,button,select{font-family:inherit}
+.q{width:100%;padding:13px 14px;font-size:17px;background:var(--card);border:1px solid var(--bd);border-radius:12px;color:var(--tx);outline:none}
+.q:focus{border-color:var(--gold)}
+.lbl{color:var(--mu);font-size:12px;margin:12px 2px 5px}
+.fila{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:8px}
+.fila:active{border-color:var(--gold)}
+.fila .n{flex:1;min-width:0}
+.fila .n b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+.fila .n small{color:var(--mu);font-size:12px}
+.fila .p{font-size:18px;font-weight:700;color:var(--gold);white-space:nowrap}
+.vacio{color:var(--mu);text-align:center;padding:30px 10px;font-size:14px}
+.btn{background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:12px;padding:14px;font-size:16px;font-weight:600;width:100%}
+.btn.gold{background:var(--gold);color:#111;border-color:var(--gold)}
+.btn.bad{background:#3a1d1d;border-color:#6b2a2a;color:#ffb0b0}
+.btn:disabled{opacity:.5}
+.tarj{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-top:8px}
+.res{display:flex;gap:8px;margin-top:2px}
+.res div{flex:1;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
+.res b{display:block;font-size:20px;color:var(--gold)}
+.res small{color:var(--mu);font-size:11px}
+.dia{display:flex;align-items:center;gap:8px}
+.dia .f{flex:1;text-align:center;font-size:16px;font-weight:600}
+.dia .f small{display:block;color:var(--mu);font-weight:400;font-size:12px}
+.v{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-top:8px;overflow:hidden}
+.v .c{display:flex;gap:10px;align-items:center;padding:11px 12px}
+.v .c .h{color:var(--mu);font-size:13px;min-width:44px}
+.v .c .m{flex:1;font-size:13px;color:var(--mu)}
+.v .c .tt{font-weight:700;font-size:16px}
+.v.an .tt,.v.an .m{text-decoration:line-through;color:var(--bad)}
+.v .it{display:none;border-top:1px solid var(--bd);padding:8px 12px;font-size:13px}
+.v.open .it{display:block}
+.v .it div{display:flex;gap:8px;padding:3px 0}
+.v .it div span:first-child{color:var(--gold);min-width:34px}
+.v .it div span:nth-child(2){flex:1}
+.cb{padding:10px 12px}
+.cb .a{font-size:14px;font-weight:600}
+.cb .b{display:flex;justify-content:space-between;color:var(--mu);font-size:13px;margin-top:3px}
+.cb .b i{font-style:normal;color:var(--tx)}
+.hoja{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+.hoja.on{display:flex}
+.hoja .in{width:100%;background:#12171E;border-top:1px solid var(--bd);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + var(--sb));max-height:92vh;overflow:auto}
+.hoja h3{margin:0 0 2px;font-size:17px;line-height:1.25}
+.hoja .cd{color:var(--mu);font-size:12px;margin-bottom:10px}
+.act{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0}
+.act b{font-size:26px;color:var(--gold)}
+.act span{color:var(--mu);font-size:13px}
+.np{width:100%;font-size:30px;font-weight:700;text-align:center;padding:12px;background:#0B0E13;border:2px solid var(--bd);border-radius:12px;color:var(--tx);outline:none}
+.np:focus{border-color:var(--gold)}
+.chips{display:flex;gap:7px;margin:10px 0;flex-wrap:wrap}
+.chips button{flex:1;min-width:56px;background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:10px 4px;font-size:14px;font-weight:600}
+.dif{min-height:40px;font-size:14px;margin:4px 0 10px;text-align:center;color:var(--mu)}
+.dif .sube{color:var(--ok)}.dif .baja{color:#ffb454}.dif .mal{color:var(--bad);font-weight:600}
+.fil2{display:flex;gap:8px}
+#toast{position:fixed;left:50%;bottom:calc(76px + var(--sb));transform:translateX(-50%);background:#1d2a1f;border:1px solid #2f5a37;color:#bff0c6;padding:11px 16px;border-radius:12px;font-size:14px;z-index:99;display:none;max-width:90vw;text-align:center}
+#toast.mal{background:#3a1d1d;border-color:#6b2a2a;color:#ffb0b0}
+.ay{color:var(--mu);font-size:13px;line-height:1.5}
+.ay b{color:var(--tx)}
+</style>
+</head>
+<body>
+<header>
+  <div class="t"><b>DEPÓSITO · ADMIN</b><small>Gonzalo Valiente</small></div>
+  <span id="chip">—</span>
+  <button class="ib" id="bRef" aria-label="Actualizar">⟳</button>
+</header>
+
+<main>
+  <!-- PRECIOS -->
+  <section class="vista on" id="v-precios">
+    <input class="q" id="q" type="search" placeholder="Buscar producto o código…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <div id="lista"></div>
+  </section>
+
+  <!-- VENTAS -->
+  <section class="vista" id="v-ventas">
+    <div class="dia">
+      <button class="ib" id="dAnt" aria-label="Día anterior">‹</button>
+      <div class="f" id="dTxt">—</div>
+      <button class="ib" id="dSig" aria-label="Día siguiente">›</button>
+    </div>
+    <div class="res" style="margin-top:12px">
+      <div><b id="rTot">—</b><small>VENDIDO</small></div>
+      <div><b id="rCnt">—</b><small>VENTAS</small></div>
+    </div>
+    <div class="lbl">Ventas que subió la notebook (toca una para ver el detalle)</div>
+    <div id="lVentas"></div>
+    <div class="lbl" id="lblProd" style="display:none">Lo vendido, por producto</div>
+    <div id="lProd"></div>
+  </section>
+
+  <!-- CAMBIOS -->
+  <section class="vista" id="v-cambios">
+    <div class="lbl" style="margin-top:2px">Últimos cambios de precio hechos desde acá</div>
+    <div id="lCambios"></div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="vista" id="v-ajustes">
+    <div class="lbl" style="margin-top:2px">Dirección de la planilla (URL del script)</div>
+    <input class="q" id="cUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div class="lbl">Clave de administrador (solo vos)</div>
+    <input class="q" id="cClave" type="password" placeholder="8 letras y números" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+    <div id="cMsg" class="ay" style="min-height:22px;margin:10px 2px"></div>
+    <button class="btn gold" id="cOk">Guardar y probar</button>
+    <div class="tarj ay" style="margin-top:16px">
+      <b>Instalar como app:</b> en Safari tocá <b>Compartir ⬆︎</b> → <b>Agregar a pantalla de inicio</b>.<br><br>
+      Un precio cambiado acá le llega a la notebook de Augusto en <b>1 minuto como máximo</b> (si tiene internet). Si no tiene internet, sigue vendiendo con el precio anterior y se actualiza cuando vuelva.
+    </div>
+    <button class="btn bad" id="cBorrar" style="margin-top:14px">Borrar los datos de este celular</button>
+    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.3</div>
+  </section>
+</main>
+
+<nav>
+  <button data-t="precios" class="on"><span>🏷️</span>PRECIOS</button>
+  <button data-t="ventas"><span>🧾</span>VENTAS</button>
+  <button data-t="cambios"><span>🕘</span>CAMBIOS</button>
+  <button data-t="ajustes"><span>⚙️</span>AJUSTES</button>
+</nav>
+
+<!-- hoja de edición de precio -->
+<div class="hoja" id="hoja">
+  <div class="in">
+    <h3 id="hNom">—</h3>
+    <div class="cd" id="hCod">—</div>
+    <div class="act"><span>Precio actual</span><b id="hAct">—</b></div>
+    <div class="act"><span id="hCosL">Costo</span><span id="hCos">—</span></div>
+    <input class="np" id="hNuevo" inputmode="decimal" placeholder="Precio nuevo" autocomplete="off">
+    <div class="chips" id="hChips">
+      <button data-p="-5">−5%</button><button data-p="1">+1%</button><button data-p="3">+3%</button><button data-p="5">+5%</button><button data-p="10">+10%</button>
+    </div>
+    <div class="dif" id="hDif"></div>
+    <div class="fil2">
+      <button class="btn" id="hCan" style="flex:1">Cancelar</button>
+      <button class="btn gold" id="hOk" style="flex:2" disabled>Guardar precio</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const TZ = "America/Argentina/Tucuman";
+const LS = { cfg:"depadm_cfg", tabla:"depadm_tabla" };
+let CFG = null, PRODS = [], TABLA_T = 0, SEL = null, DIA = hoyTxt();
+
+/* ---------- utilidades ---------- */
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+function norm(s){ return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+function hoyTxt(){ return new Intl.DateTimeFormat("en-CA", { timeZone:TZ, year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date()); }
+function money(n){
+  const neg = n < 0; n = Math.abs(n);
+  const ent = Number.isInteger(Math.round(n * 100) / 100) || Math.abs(n - Math.round(n)) < 0.005;
+  const t = n.toLocaleString("es-AR", ent ? { maximumFractionDigits:0 } : { minimumFractionDigits:2, maximumFractionDigits:2 });
+  return (neg ? "-" : "") + "$ " + t;
+}
+function parsePesos(t){
+  t = String(t || "").replace(/[\s$]/g, "");
+  if (!t) return NaN;
+  if (t.indexOf(",") >= 0) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  const v = Number(t);
+  return isFinite(v) ? Math.round(v * 100) / 100 : NaN;
+}
+let toastT = 0;
+function toast(msg, mal){
+  const t = $("#toast"); t.textContent = msg; t.className = mal ? "mal" : ""; t.style.display = "block";
+  clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = "none"; }, mal ? 5000 : 3200);
+}
+function chip(txt, cls){ const c = $("#chip"); c.textContent = txt; c.className = cls || ""; }
+
+/* ---------- configuración y pedidos ---------- */
+function cfgLeer(){ try{ return JSON.parse(localStorage.getItem(LS.cfg) || "null"); }catch(_){ return null; } }
+function cfgGuardar(c){ try{ localStorage.setItem(LS.cfg, JSON.stringify(c)); }catch(_){} }
+async function api(accion, extra){
+  if (!CFG || !CFG.url || !CFG.clave) throw new Error("Falta configurar la planilla (pestaña AJUSTES)");
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  try{
+    const r = await fetch(CFG.url, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" },
+      body:JSON.stringify(Object.assign({ accion:accion, clave:CFG.clave, dev:"ADM" }, extra || {})), signal:ctl.signal, redirect:"follow" });
+    const j = await r.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || "Respuesta inválida");
+    return j;
+  }catch(e){
+    if (e && e.name === "AbortError") throw new Error("Tardó demasiado. Probá de nuevo.");
+    if (e instanceof TypeError) throw new Error("Sin internet o dirección incorrecta");
+    throw e;
+  }finally{ clearTimeout(t); }
+}
+
+/* ---------- pestañas ---------- */
+function ir(t){
+  $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  $$(".vista").forEach(v => v.classList.toggle("on", v.id === "v-" + t));
+  $("main").scrollTop = 0;
+  if (t === "ventas") cargarVentas();
+  if (t === "cambios") cargarCambios();
+}
+$$("nav button").forEach(b => b.addEventListener("click", () => ir(b.dataset.t)));
+$("#bRef").addEventListener("click", () => {
+  const t = ($$("nav button.on")[0] || {}).dataset; const v = t && t.t;
+  if (v === "ventas") cargarVentas(); else if (v === "cambios") cargarCambios(); else cargarTabla(true);
+});
+
+/* ---------- PRECIOS ---------- */
+function tablaCache(){ try{ const o = JSON.parse(localStorage.getItem(LS.tabla) || "null"); if (o && Array.isArray(o.p)){ PRODS = o.p; TABLA_T = o.t || 0; return true; } }catch(_){} return false; }
+async function cargarTabla(avisar){
+  chip("⟳ Cargando…", "cargando");
+  try{
+    const r = await api("adm_tabla");
+    PRODS = r.productos || []; TABLA_T = Date.now();
+    try{ localStorage.setItem(LS.tabla, JSON.stringify({ p:PRODS, t:TABLA_T })); }catch(_){}
+    chip("● En línea", "ok"); pintarLista();
+    if (avisar) toast("Lista actualizada · " + PRODS.length + " productos");
+  }catch(e){
+    chip("○ " + e.message, "mal"); pintarLista();
+    if (avisar) toast(e.message, true);
+  }
+}
+function pintarLista(){
+  const q = norm($("#q").value).trim();
+  const tok = q ? q.split(/\s+/) : [];
+  let l = PRODS.slice();
+  if (tok.length){
+    l = l.filter(p => { const h = norm(p.des + " " + p.cod + " " + p.env); return tok.every(t => h.indexOf(t) >= 0); });
+    l.sort((a, b) => ((norm(b.cod) === q) - (norm(a.cod) === q)) || a.des.localeCompare(b.des, "es"));
+  } else l.sort((a, b) => a.des.localeCompare(b.des, "es"));
+  const box = $("#lista");
+  if (!PRODS.length){ box.innerHTML = '<div class="vacio">' + (CFG ? "Todavía no hay lista. Tocá ⟳ para cargarla." : "Primero configurá la planilla en AJUSTES.") + "</div>"; return; }
+  if (!l.length){ box.innerHTML = '<div class="vacio">No encontré nada con “' + esc($("#q").value) + "”</div>"; return; }
+  box.innerHTML = l.slice(0, 80).map(p =>
+    '<div class="fila" data-c="' + esc(p.cod) + '"><div class="n"><b>' + esc(p.des) + "</b><small>Cód. " + esc(p.cod) +
+    (p.uxb ? " · x" + p.uxb : "") + '</small></div><div class="p">' + money(p.pre) + "</div></div>").join("") +
+    (l.length > 80 ? '<div class="vacio">Hay ' + l.length + " resultados. Escribí más para acotar.</div>" : "");
+}
+$("#q").addEventListener("input", pintarLista);
+$("#lista").addEventListener("click", e => {
+  const f = e.target.closest(".fila"); if (!f) return;
+  abrirHoja(PRODS.find(p => p.cod === f.dataset.c));
+});
+
+/* ---- hoja de edición ---- */
+function abrirHoja(p){
+  if (!p) return; SEL = p;
+  $("#hNom").textContent = p.des;
+  $("#hCod").textContent = "Código " + p.cod + (p.uxb ? " · " + p.uxb + " por bulto" : "");
+  $("#hAct").textContent = money(p.pre);
+  $("#hCos").textContent = p.cos ? money(p.cos) + "  ·  ganancia " + pct((p.pre / p.cos - 1) * 100) : "sin dato";
+  $("#hCosL").textContent = "Costo";
+  $("#hNuevo").value = ""; $("#hDif").innerHTML = ""; $("#hOk").disabled = true; $("#hOk").textContent = "Guardar precio";
+  $("#hoja").classList.add("on");
+  setTimeout(() => $("#hNuevo").focus(), 250);
+}
+function cerrarHoja(){ $("#hoja").classList.remove("on"); $("#hNuevo").blur(); SEL = null; }
+function pct(x){ return (x >= 0 ? "" : "−") + Math.abs(x).toLocaleString("es-AR", { maximumFractionDigits:1 }) + " %"; }
+function evaluar(){
+  if (!SEL) return;
+  const v = parsePesos($("#hNuevo").value), dif = $("#hDif"), ok = $("#hOk");
+  if (!isFinite(v) || v <= 0){ dif.innerHTML = ""; ok.disabled = true; ok.textContent = "Guardar precio"; return; }
+  const d = v - SEL.pre;
+  let h;
+  if (Math.abs(d) < 0.005){ h = "Es el mismo precio"; ok.disabled = true; ok.textContent = "Guardar precio"; dif.textContent = h; return; }
+  const p = SEL.pre ? d / SEL.pre * 100 : 0;
+  h = '<span class="' + (d > 0 ? "sube" : "baja") + '">' + (d > 0 ? "▲ sube " : "▼ baja ") + money(Math.abs(d)) + " (" + pct(Math.abs(p)) + ")</span>";
+  let bajoCosto = SEL.cos && v < SEL.cos;
+  if (SEL.cos) h += "<br>ganancia sobre el costo: " + pct((v / SEL.cos - 1) * 100);
+  if (bajoCosto) h += '<br><span class="mal">⚠ Queda POR DEBAJO del costo</span>';
+  else if (Math.abs(p) >= 30) h += '<br><span class="mal">⚠ Cambio muy grande, revisá el número</span>';
+  dif.innerHTML = h; ok.disabled = false;
+  ok.textContent = (bajoCosto || Math.abs(p) >= 30) ? "Guardar igual" : "Guardar precio";
+}
+$("#hNuevo").addEventListener("input", evaluar);
+$("#hChips").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !SEL) return;
+  $("#hNuevo").value = String(Math.round(SEL.pre * (1 + Number(b.dataset.p) / 100))); evaluar();
+});
+$("#hCan").addEventListener("click", cerrarHoja);
+$("#hoja").addEventListener("click", e => { if (e.target.id === "hoja") cerrarHoja(); });
+$("#hNuevo").addEventListener("keydown", e => { if (e.key === "Enter" && !$("#hOk").disabled) $("#hOk").click(); });
+$("#hOk").addEventListener("click", async () => {
+  const p = SEL, v = parsePesos($("#hNuevo").value);
+  if (!p || !isFinite(v) || v <= 0) return;
+  const b = $("#hOk"); b.disabled = true; b.textContent = "Guardando…"; chip("⟳ Guardando…", "cargando");
+  try{
+    await api("adm_precio", { cambios:[{ cod:p.cod, pre:v }] });
+    const viejo = p.pre; p.pre = v;
+    try{ localStorage.setItem(LS.tabla, JSON.stringify({ p:PRODS, t:TABLA_T })); }catch(_){}
+    cerrarHoja(); pintarLista(); chip("● En línea", "ok");
+    toast("✓ " + p.des + ": " + money(viejo) + " → " + money(v) + ". Augusto lo recibe en ≤ 1 min");
+  }catch(e){
+    chip("○ " + e.message, "mal"); toast("No se guardó: " + e.message, true);
+    b.disabled = false; b.textContent = "Reintentar";
+  }
+});
+
+/* ---------- VENTAS ---------- */
+function sumarDia(d, n){ const t = new Date(d + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+function diaBonito(d){
+  const t = new Date(d + "T12:00:00Z");
+  const n = new Intl.DateTimeFormat("es-AR", { weekday:"long", day:"numeric", month:"long", timeZone:"UTC" }).format(t);
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+async function cargarVentas(){
+  $("#dTxt").innerHTML = esc(diaBonito(DIA)) + (DIA === hoyTxt() ? "<small>HOY</small>" : "<small>" + esc(DIA) + "</small>");
+  $("#dSig").disabled = DIA >= hoyTxt();
+  chip("⟳ Cargando…", "cargando");
+  try{
+    const r = await api("adm_ventas", { dia:DIA });
+    chip("● En línea", "ok");
+    pintarVentas(r.ventas || []);
+  }catch(e){
+    chip("○ " + e.message, "mal"); $("#lVentas").innerHTML = '<div class="vacio">' + esc(e.message) + "</div>";
+  }
+}
+function pintarVentas(vs){
+  vs.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+  const buenas = vs.filter(v => !v.anulada);
+  const tot = buenas.reduce((s, v) => s + v.total, 0) / 100;
+  $("#rTot").textContent = money(tot); $("#rCnt").textContent = buenas.length + (vs.length > buenas.length ? " (+" + (vs.length - buenas.length) + " anul.)" : "");
+  if (!vs.length){ $("#lVentas").innerHTML = '<div class="vacio">No hay ventas subidas para este día</div>'; $("#lProd").innerHTML = ""; $("#lblProd").style.display = "none"; return; }
+  $("#lVentas").innerHTML = vs.map((v, i) => {
+    const hora = new Date(v.fecha).toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit", timeZone:TZ });
+    const u = v.items.reduce((s, it) => s + it.cant, 0);
+    return '<div class="v' + (v.anulada ? " an" : "") + '" data-i="' + i + '"><div class="c"><span class="h">' + hora + '</span><span class="m">' +
+      esc(v.nro || "") + (v.anulada ? " · ANULADA" : "") + " · " + u.toLocaleString("es-AR", { maximumFractionDigits:2 }) + ' u.</span><span class="tt">' + money(v.total / 100) +
+      '</span></div><div class="it">' + v.items.map(it => "<div><span>" + esc(it.cant.toLocaleString("es-AR", { maximumFractionDigits:2 })) + "×</span><span>" + esc(it.des) +
+      "</span><span>" + money(it.pre * it.cant / 100) + "</span></div>").join("") + "</div></div>";
+  }).join("");
+  const m = new Map();
+  buenas.forEach(v => v.items.forEach(it => {
+    const o = m.get(it.cod) || { des:it.des, c:0, t:0 }; o.c += it.cant; o.t += it.pre * it.cant / 100; m.set(it.cod, o);
+  }));
+  const l = Array.from(m.values()).sort((a, b) => b.c - a.c);
+  $("#lblProd").style.display = l.length ? "" : "none";
+  $("#lProd").innerHTML = l.map(o => '<div class="fila"><div class="n"><b>' + esc(o.des) + '</b><small>' + money(o.t) + '</small></div><div class="p">' +
+    o.c.toLocaleString("es-AR", { maximumFractionDigits:2 }) + "</div></div>").join("");
+}
+$("#lVentas").addEventListener("click", e => { const v = e.target.closest(".v"); if (v) v.classList.toggle("open"); });
+$("#dAnt").addEventListener("click", () => { DIA = sumarDia(DIA, -1); cargarVentas(); });
+$("#dSig").addEventListener("click", () => { if (DIA < hoyTxt()){ DIA = sumarDia(DIA, 1); cargarVentas(); } });
+
+/* ---------- CAMBIOS ---------- */
+async function cargarCambios(){
+  chip("⟳ Cargando…", "cargando");
+  try{
+    const r = await api("adm_cambios");
+    chip("● En línea", "ok");
+    const l = r.cambios || [];
+    $("#lCambios").innerHTML = l.length ? l.map(c =>
+      '<div class="tarj cb"><div class="a">' + esc(c.des) + '</div><div class="b"><span>' + esc(c.fecha.slice(0, 16)) + '</span><span>' + money(c.ant) + ' → <i>' + money(c.nuevo) + "</i></span></div></div>").join("")
+      : '<div class="vacio">Todavía no cambiaste ningún precio desde acá</div>';
+  }catch(e){
+    chip("○ " + e.message, "mal"); $("#lCambios").innerHTML = '<div class="vacio">' + esc(e.message) + "</div>";
+  }
+}
+
+/* ---------- AJUSTES ---------- */
+function pintarAjustes(){ $("#cUrl").value = (CFG && CFG.url) || ""; $("#cClave").value = (CFG && CFG.clave) || ""; }
+$("#cOk").addEventListener("click", async () => {
+  const url = $("#cUrl").value.trim(), clave = $("#cClave").value.trim().toUpperCase();
+  const m = $("#cMsg"); m.style.color = "";
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)){ m.textContent = "La dirección tiene que empezar con https://script.google.com/macros/s/ y terminar en /exec"; m.style.color = "var(--bad)"; return; }
+  if (clave.length < 6){ m.textContent = "Falta la clave de administrador"; m.style.color = "var(--bad)"; return; }
+  CFG = { url:url, clave:clave }; m.textContent = "Probando…"; $("#cOk").disabled = true;
+  try{
+    const r = await api("ping");
+    if (!r.admin){ throw new Error("Esa es la clave de la notebook. Acá va la de administrador."); }
+    cfgGuardar(CFG); m.textContent = "✓ Conectado. Cargando productos…"; m.style.color = "var(--ok)";
+    await cargarTabla(false); ir("precios");
+  }catch(e){ m.textContent = "✗ " + e.message; m.style.color = "var(--bad)"; chip("○ " + e.message, "mal"); }
+  finally{ $("#cOk").disabled = false; }
+});
+$("#cBorrar").addEventListener("click", () => {
+  if (!confirm("¿Borrar la configuración y la lista guardada en este celular? (No toca la planilla)")) return;
+  try{ localStorage.removeItem(LS.cfg); localStorage.removeItem(LS.tabla); }catch(_){}
+  CFG = null; PRODS = []; pintarLista(); pintarAjustes(); chip("—"); ir("ajustes");
+});
+
+
+/* ---------- ícono de la pantalla de inicio (se dibuja solo) ---------- */
+(function(){
+  try{
+    const c = document.createElement("canvas"); c.width = c.height = 180;
+    const g = c.getContext("2d");
+    g.fillStyle = "#0E1116"; g.fillRect(0, 0, 180, 180);
+    g.fillStyle = "#FFC91E"; g.beginPath(); g.roundRect(14, 14, 152, 152, 40); g.fill();
+    g.fillStyle = "#111"; g.font = "bold 100px -apple-system,Helvetica,Arial,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("$", 90, 96);
+    $("#ati").href = c.toDataURL("image/png");
+  }catch(_){}
+})();
+
+/* ---------- inicio ---------- */
+(function(){
+  CFG = cfgLeer();
+  tablaCache(); pintarLista(); pintarAjustes();
+  if (!CFG){ ir("ajustes"); $("#cMsg").textContent = "Primera vez: pegá la dirección de la planilla y tu clave de administrador."; }
+  else cargarTabla(false);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && CFG && Date.now() - TABLA_T > 120000 && !$("#hoja").classList.contains("on")) cargarTabla(false);
+  });
+})();
+</script>
+</body>
+</html>
