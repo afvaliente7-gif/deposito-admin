@@ -100,12 +100,14 @@ input,button,select{font-family:inherit}
 <main>
   <!-- PRECIOS -->
   <section class="vista on" id="v-precios">
+    <button class="btn gold" id="bNuevoDep" style="margin-bottom:10px">＋ Crear producto nuevo (DEPÓSITO)</button>
     <input class="q" id="q" type="search" placeholder="Buscar producto o código…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     <div id="lista"></div>
   </section>
 
   <!-- NEGOCIO -->
   <section class="vista" id="v-negocio">
+    <button class="btn gold" id="bNuevoNeg" style="margin-bottom:10px">＋ Crear producto nuevo (NEGOCIO)</button>
     <input class="q" id="nq" type="search" placeholder="Producto del NEGOCIO: nombre o código…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     <div class="ay" id="nInfo" style="margin:8px 2px">Escribí 2 letras o el código. El cambio se aplica en el negocio cuando toquen ACTUALIZAR PRECIOS en la PC.</div>
     <div id="lNeg"></div>
@@ -147,7 +149,7 @@ input,button,select{font-family:inherit}
       Un precio cambiado acá le llega a la notebook de Augusto en <b>1 minuto como máximo</b> (si tiene internet). Si no tiene internet, sigue vendiendo con el precio anterior y se actualiza cuando vuelva.
     </div>
     <button class="btn bad" id="cBorrar" style="margin-top:14px">Borrar los datos de este celular</button>
-    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.4 · NEGOCIO</div>
+    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.6 · NUEVOS Y MÁS VENDIDOS</div>
   </section>
 </main>
 
@@ -177,6 +179,22 @@ input,button,select{font-family:inherit}
     </div>
   </div>
 </div>
+<div class="hoja" id="hoja2">
+  <div class="in">
+    <h3 id="n2Tit">Producto nuevo</h3>
+    <div class="cd" id="n2Sub">—</div>
+    <div class="lbl">Código</div><input class="q" id="n2Cod" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Código de barras o interno">
+    <div class="lbl">Nombre</div><input class="q" id="n2Des" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Ej: GALLETITAS X 300 G">
+    <div class="lbl">Precio de venta</div><input class="q" id="n2Pre" inputmode="decimal" autocomplete="off" placeholder="$">
+    <div class="lbl">Costo (opcional)</div><input class="q" id="n2Cos" inputmode="decimal" autocomplete="off" placeholder="$">
+    <div id="n2UxbBox"><div class="lbl">Unidades por bulto (opcional)</div><input class="q" id="n2Uxb" inputmode="numeric" autocomplete="off" placeholder="Ej: 6"></div>
+    <div class="dif" id="n2Msg" style="margin-top:10px"></div>
+    <div class="fil2">
+      <button class="btn" id="n2Can" style="flex:1">Cancelar</button>
+      <button class="btn gold" id="n2Ok" style="flex:2">Crear producto</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 
 <script>
@@ -185,7 +203,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const TZ = "America/Argentina/Tucuman";
 const LS = { cfg:"depadm_cfg", tabla:"depadm_tabla" };
-let CFG = null, PRODS = [], TABLA_T = 0, SEL = null, DIA = hoyTxt();
+let POPD = {}, CFG = null, PRODS = [], TABLA_T = 0, SEL = null, DIA = hoyTxt();
 
 /* ---------- utilidades ---------- */
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
@@ -254,6 +272,7 @@ async function cargarTabla(avisar){
     const r = await api("adm_tabla");
     PRODS = r.productos || []; TABLA_T = Date.now();
     try{ localStorage.setItem(LS.tabla, JSON.stringify({ p:PRODS, t:TABLA_T })); }catch(_){}
+    try{ POPD = (await api("neg_pop")).pop || {}; }catch(_){}
     chip("● En línea", "ok"); pintarLista();
     if (avisar) toast("Lista actualizada · " + PRODS.length + " productos");
   }catch(e){
@@ -267,7 +286,7 @@ function pintarLista(){
   let l = PRODS.slice();
   if (tok.length){
     l = l.filter(p => { const h = norm(p.des + " " + p.cod + " " + p.env); return tok.every(t => h.indexOf(t) >= 0); });
-    l.sort((a, b) => ((norm(b.cod) === q) - (norm(a.cod) === q)) || a.des.localeCompare(b.des, "es"));
+    l.sort((a, b) => ((norm(b.cod) === q) - (norm(a.cod) === q)) || ((POPD[b.cod] || 0) - (POPD[a.cod] || 0)) || a.des.localeCompare(b.des, "es"));
   } else l.sort((a, b) => a.des.localeCompare(b.des, "es"));
   const box = $("#lista");
   if (!PRODS.length){ box.innerHTML = '<div class="vacio">' + (CFG ? "Todavía no hay lista. Tocá ⟳ para cargarla." : "Primero configurá la planilla en AJUSTES.") + "</div>"; return; }
@@ -363,6 +382,54 @@ $("#lNeg").addEventListener("click", e => {
   const f = e.target.closest(".fila"); if (!f) return;
   const p = NEG.find(x => x.cod === f.dataset.c); if (!p) return;
   abrirHoja({ neg:true, cod:p.cod, des:p.des, pre:p.pre, cos:0, uxb:0 });
+});
+
+/* ---------- PRODUCTO NUEVO ---------- */
+let NUEVO_T = "";
+function abrirNuevo(t){
+  NUEVO_T = t;
+  $("#n2Tit").textContent = t === "dep" ? "Producto nuevo · DEPÓSITO" : "Producto nuevo · NEGOCIO";
+  $("#n2Sub").textContent = t === "dep" ? "Lo ven Augusto y la lista del depósito en 1 minuto como máximo." : "Queda pendiente: se carga en el negocio al tocar ACTUALIZAR PRECIOS en la PC.";
+  $("#n2UxbBox").style.display = t === "dep" ? "" : "none";
+  ["#n2Cod", "#n2Des", "#n2Pre", "#n2Cos", "#n2Uxb"].forEach(i => { $(i).value = ""; });
+  $("#n2Msg").textContent = ""; $("#n2Ok").disabled = false; $("#n2Ok").textContent = "Crear producto";
+  $("#hoja2").classList.add("on");
+  setTimeout(() => $("#n2Cod").focus(), 250);
+}
+function cerrarNuevo(){ $("#hoja2").classList.remove("on"); NUEVO_T = ""; }
+$("#bNuevoDep").addEventListener("click", () => abrirNuevo("dep"));
+$("#bNuevoNeg").addEventListener("click", () => abrirNuevo("neg"));
+$("#n2Can").addEventListener("click", cerrarNuevo);
+$("#hoja2").addEventListener("click", e => { if (e.target.id === "hoja2") cerrarNuevo(); });
+$("#n2Ok").addEventListener("click", async () => {
+  const m = $("#n2Msg"); m.className = "dif";
+  const cod = $("#n2Cod").value.trim().replace(/\s+/g, ""), des = $("#n2Des").value.trim().replace(/\s+/g, " ").toUpperCase();
+  const pre = parsePesos($("#n2Pre").value), cos = $("#n2Cos").value.trim() ? parsePesos($("#n2Cos").value) : 0;
+  const uxb = NUEVO_T === "dep" ? Math.max(0, Math.round(Number($("#n2Uxb").value) || 0)) : 0;
+  const err = t => { m.innerHTML = '<span class="mal">' + esc(t) + "</span>"; };
+  if (!cod) return err("Falta el código");
+  if (!des) return err("Falta el nombre");
+  if (!isFinite(pre) || pre <= 0) return err("Falta el precio de venta");
+  if (!isFinite(cos) || cos < 0) return err("El costo no es válido");
+  if (NUEVO_T === "dep" && PRODS.some(p => norm(p.cod) === norm(cod))) return err("Ya existe ese código en el depósito");
+  if (cos > 0 && pre < cos && !confirm("El precio queda POR DEBAJO del costo. ¿Crear igual?")) return;
+  const t = NUEVO_T, b = $("#n2Ok"); b.disabled = true; b.textContent = "Creando…"; chip("⟳ Guardando…", "cargando");
+  try{
+    await api(t === "dep" ? "neg_nuevo_dep" : "neg_nuevo", { p:{ cod:cod, des:des, pre:pre, cos:cos, uxb:uxb } });
+    chip("● En línea", "ok");
+    if (t === "dep"){
+      PRODS.push({ cod:cod, des:des, pre:pre, cos:cos, uxb:uxb, env:"", rub:"DEPOSITO" });
+      try{ localStorage.setItem(LS.tabla, JSON.stringify({ p:PRODS, t:TABLA_T })); }catch(_){}
+      $("#q").value = cod; pintarLista();
+      toast("✓ Creado en el DEPÓSITO: " + des + " " + money(pre) + ". Augusto lo recibe en ≤ 1 min");
+    } else {
+      $("#nq").value = cod; negBuscar();
+      toast("✓ Creado: " + des + " " + money(pre) + ". Se carga en el negocio al tocar ACTUALIZAR PRECIOS");
+    }
+    cerrarNuevo();
+  }catch(e){
+    chip("○ " + e.message, "mal"); err(e.message); b.disabled = false; b.textContent = "Reintentar";
+  }
 });
 
 /* ---------- VENTAS ---------- */
