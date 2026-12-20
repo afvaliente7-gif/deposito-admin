@@ -10,7 +10,9 @@
 <meta name="apple-mobile-web-app-title" content="Depósito">
 <meta name="theme-color" content="#0E1116">
 <meta name="robots" content="noindex,nofollow">
-<link rel="apple-touch-icon" id="ati" href="">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#0E1116;--card:#161B22;--bd:#2B3340;--tx:#E6EDF3;--mu:#8B97A8;--gold:#FFC91E;--ok:#7EE08F;--bad:#FF6B6B;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -102,6 +104,13 @@ input,button,select{font-family:inherit}
     <div id="lista"></div>
   </section>
 
+  <!-- NEGOCIO -->
+  <section class="vista" id="v-negocio">
+    <input class="q" id="nq" type="search" placeholder="Producto del NEGOCIO: nombre o código…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <div class="ay" id="nInfo" style="margin:8px 2px">Escribí 2 letras o el código. El cambio se aplica en el negocio cuando toquen ACTUALIZAR PRECIOS en la PC.</div>
+    <div id="lNeg"></div>
+  </section>
+
   <!-- VENTAS -->
   <section class="vista" id="v-ventas">
     <div class="dia">
@@ -138,12 +147,13 @@ input,button,select{font-family:inherit}
       Un precio cambiado acá le llega a la notebook de Augusto en <b>1 minuto como máximo</b> (si tiene internet). Si no tiene internet, sigue vendiendo con el precio anterior y se actualiza cuando vuelva.
     </div>
     <button class="btn bad" id="cBorrar" style="margin-top:14px">Borrar los datos de este celular</button>
-    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.3</div>
+    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.4 · NEGOCIO</div>
   </section>
 </main>
 
 <nav>
-  <button data-t="precios" class="on"><span>🏷️</span>PRECIOS</button>
+  <button data-t="precios" class="on"><span>🏷️</span>DEPÓSITO</button>
+  <button data-t="negocio"><span>🏪</span>NEGOCIO</button>
   <button data-t="ventas"><span>🧾</span>VENTAS</button>
   <button data-t="cambios"><span>🕘</span>CAMBIOS</button>
   <button data-t="ajustes"><span>⚙️</span>AJUSTES</button>
@@ -226,13 +236,14 @@ function ir(t){
   $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
   $$(".vista").forEach(v => v.classList.toggle("on", v.id === "v-" + t));
   $("main").scrollTop = 0;
+  if (t === "negocio") setTimeout(() => $("#nq").focus(), 100);
   if (t === "ventas") cargarVentas();
   if (t === "cambios") cargarCambios();
 }
 $$("nav button").forEach(b => b.addEventListener("click", () => ir(b.dataset.t)));
 $("#bRef").addEventListener("click", () => {
   const t = ($$("nav button.on")[0] || {}).dataset; const v = t && t.t;
-  if (v === "ventas") cargarVentas(); else if (v === "cambios") cargarCambios(); else cargarTabla(true);
+  if (v === "negocio") negBuscar(); else if (v === "ventas") cargarVentas(); else if (v === "cambios") cargarCambios(); else cargarTabla(true);
 });
 
 /* ---------- PRECIOS ---------- */
@@ -315,15 +326,43 @@ $("#hOk").addEventListener("click", async () => {
   if (!p || !isFinite(v) || v <= 0) return;
   const b = $("#hOk"); b.disabled = true; b.textContent = "Guardando…"; chip("⟳ Guardando…", "cargando");
   try{
-    await api("adm_precio", { cambios:[{ cod:p.cod, pre:v }] });
+    await api(p.neg ? "neg_cambiar" : "adm_precio", { cambios:[{ cod:p.cod, pre:v }] });
     const viejo = p.pre; p.pre = v;
     try{ localStorage.setItem(LS.tabla, JSON.stringify({ p:PRODS, t:TABLA_T })); }catch(_){}
     cerrarHoja(); pintarLista(); chip("● En línea", "ok");
-    toast("✓ " + p.des + ": " + money(viejo) + " → " + money(v) + ". Augusto lo recibe en ≤ 1 min");
+    toast(p.neg ? "✓ " + p.des + ": " + money(viejo) + " → " + money(v) + ". Queda pendiente: se aplica al tocar ACTUALIZAR PRECIOS en el negocio" : "✓ " + p.des + ": " + money(viejo) + " → " + money(v) + ". Augusto lo recibe en ≤ 1 min");
+    if (p.neg) pintarNeg();
   }catch(e){
     chip("○ " + e.message, "mal"); toast("No se guardó: " + e.message, true);
     b.disabled = false; b.textContent = "Reintentar";
   }
+});
+
+/* ---------- NEGOCIO ---------- */
+let NEG = [], NEG_T = null, NEG_SEQ = 0;
+function pintarNeg(){
+  const box = $("#lNeg");
+  if (!NEG.length){ box.innerHTML = ""; return; }
+  box.innerHTML = NEG.map(p => '<div class="fila" data-c="' + esc(p.cod) + '"><div class="n"><b>' + esc(p.des) + "</b><small>Cód. " + esc(p.cod) + '</small></div><div class="p">' + money(p.pre) + "</div></div>").join("");
+}
+async function negBuscar(){
+  const q = $("#nq").value.trim(), n = ++NEG_SEQ;
+  if (q.length < 2){ NEG = []; pintarNeg(); return; }
+  chip("⟳ Buscando…", "cargando");
+  try{
+    const r = await api("neg_buscar", { q:q });
+    if (n !== NEG_SEQ) return;
+    NEG = r.productos || []; pintarNeg(); chip("● En línea", "ok");
+    $("#nInfo").textContent = (r.total ? r.total.toLocaleString("es-AR") + " productos del negocio" : "Todavía no hay lista del negocio: hay que tocar ACTUALIZAR PRECIOS una vez en la PC del negocio") +
+      (r.pend ? " · " + r.pend + " cambio(s) esperando ser aplicados en el negocio" : "");
+    if (!NEG.length && r.total) $("#lNeg").innerHTML = '<div class="vacio">No encontré nada con “' + esc(q) + "”</div>";
+  }catch(e){ chip("○ " + e.message, "mal"); toast(e.message, true); }
+}
+$("#nq").addEventListener("input", () => { clearTimeout(NEG_T); NEG_T = setTimeout(negBuscar, 400); });
+$("#lNeg").addEventListener("click", e => {
+  const f = e.target.closest(".fila"); if (!f) return;
+  const p = NEG.find(x => x.cod === f.dataset.c); if (!p) return;
+  abrirHoja({ neg:true, cod:p.cod, des:p.des, pre:p.pre, cos:0, uxb:0 });
 });
 
 /* ---------- VENTAS ---------- */
@@ -408,19 +447,6 @@ $("#cBorrar").addEventListener("click", () => {
   try{ localStorage.removeItem(LS.cfg); localStorage.removeItem(LS.tabla); }catch(_){}
   CFG = null; PRODS = []; pintarLista(); pintarAjustes(); chip("—"); ir("ajustes");
 });
-
-
-/* ---------- ícono de la pantalla de inicio (se dibuja solo) ---------- */
-(function(){
-  try{
-    const c = document.createElement("canvas"); c.width = c.height = 180;
-    const g = c.getContext("2d");
-    g.fillStyle = "#0E1116"; g.fillRect(0, 0, 180, 180);
-    g.fillStyle = "#FFC91E"; g.beginPath(); g.roundRect(14, 14, 152, 152, 40); g.fill();
-    g.fillStyle = "#111"; g.font = "bold 100px -apple-system,Helvetica,Arial,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("$", 90, 96);
-    $("#ati").href = c.toDataURL("image/png");
-  }catch(_){}
-})();
 
 /* ---------- inicio ---------- */
 (function(){
