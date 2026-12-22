@@ -149,7 +149,7 @@ input,button,select{font-family:inherit}
       Un precio cambiado acá le llega a la notebook de Augusto en <b>1 minuto como máximo</b> (si tiene internet). Si no tiene internet, sigue vendiendo con el precio anterior y se actualiza cuando vuelva.
     </div>
     <button class="btn bad" id="cBorrar" style="margin-top:14px">Borrar los datos de este celular</button>
-    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.6 · NUEVOS Y MÁS VENDIDOS</div>
+    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.7 · PRECIO IGUAL EN NEGOCIO Y DEPÓSITO</div>
   </section>
 </main>
 
@@ -173,6 +173,7 @@ input,button,select{font-family:inherit}
       <button data-p="-5">−5%</button><button data-p="1">+1%</button><button data-p="3">+3%</button><button data-p="5">+5%</button><button data-p="10">+10%</button>
     </div>
     <div class="dif" id="hDif"></div>
+    <label id="hAmbosBox" style="display:flex;align-items:center;gap:10px;margin:10px 0;font-size:15px"><input type="checkbox" id="hAmbos" checked style="width:22px;height:22px"><span id="hAmbosTxt">Cambiar también en el otro</span></label>
     <div class="fil2">
       <button class="btn" id="hCan" style="flex:1">Cancelar</button>
       <button class="btn gold" id="hOk" style="flex:2" disabled>Guardar precio</button>
@@ -311,6 +312,12 @@ function abrirHoja(p){
   $("#hCos").textContent = p.cos ? money(p.cos) + "  ·  ganancia " + pct((p.pre / p.cos - 1) * 100) : "sin dato";
   $("#hCosL").textContent = "Costo";
   $("#hNuevo").value = ""; $("#hDif").innerHTML = ""; $("#hOk").disabled = true; $("#hOk").textContent = "Guardar precio";
+  p.otro = p.neg ? PRODS.find(x => norm(x.cod) === norm(p.cod)) || null : null;
+  if (p.neg && p.otro && !p.cos) p.cos = p.otro.cos || 0;
+  const hb = $("#hAmbosBox"), hc = $("#hAmbos");
+  hb.style.display = ""; hc.disabled = false; hc.checked = true;
+  if (p.neg && !p.otro){ hc.checked = false; hc.disabled = true; $("#hAmbosTxt").textContent = "No está en el DEPÓSITO: solo se cambia en el negocio"; }
+  else $("#hAmbosTxt").textContent = p.neg ? "Cambiar también en el DEPÓSITO (el cambio ya va a la PC del negocio)" : "Cambiar también en el NEGOCIO y en su PC";
   $("#hoja").classList.add("on");
   setTimeout(() => $("#hNuevo").focus(), 250);
 }
@@ -345,11 +352,19 @@ $("#hOk").addEventListener("click", async () => {
   if (!p || !isFinite(v) || v <= 0) return;
   const b = $("#hOk"); b.disabled = true; b.textContent = "Guardando…"; chip("⟳ Guardando…", "cargando");
   try{
+    const ambos = $("#hAmbos").checked && !$("#hAmbos").disabled;
     await api(p.neg ? "neg_cambiar" : "adm_precio", { cambios:[{ cod:p.cod, pre:v }] });
+    let extra = "";
+    if (ambos){
+      try{
+        if (p.neg){ await api("adm_precio", { cambios:[{ cod:p.otro.cod, pre:v }] }); p.otro.pre = v; extra = " · también en el DEPÓSITO"; }
+        else { await api("neg_cambiar", { cambios:[{ cod:p.cod, pre:v }] }); extra = " · también en el NEGOCIO (pendiente en su PC)"; }
+      }catch(e2){ extra = " · ⚠ NO se pudo cambiar en el " + (p.neg ? "DEPÓSITO" : "NEGOCIO") + " (" + e2.message + "). Cambialo a mano ahí"; }
+    }
     const viejo = p.pre; p.pre = v;
     try{ localStorage.setItem(LS.tabla, JSON.stringify({ p:PRODS, t:TABLA_T })); }catch(_){}
     cerrarHoja(); pintarLista(); chip("● En línea", "ok");
-    toast(p.neg ? "✓ " + p.des + ": " + money(viejo) + " → " + money(v) + ". Queda pendiente: se aplica al tocar ACTUALIZAR PRECIOS en el negocio" : "✓ " + p.des + ": " + money(viejo) + " → " + money(v) + ". Augusto lo recibe en ≤ 1 min");
+    toast("✓ " + p.des + ": " + money(viejo) + " → " + money(v) + (p.neg ? ". La PC del negocio lo toma sola en 1 min" : ". Augusto lo recibe en ≤ 1 min") + extra, extra.indexOf("⚠") >= 0);
     if (p.neg) pintarNeg();
   }catch(e){
     chip("○ " + e.message, "mal"); toast("No se guardó: " + e.message, true);
