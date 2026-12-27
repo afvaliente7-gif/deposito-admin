@@ -149,7 +149,7 @@ input,button,select{font-family:inherit}
       Un precio cambiado acá le llega a la notebook de Augusto en <b>1 minuto como máximo</b> (si tiene internet). Si no tiene internet, sigue vendiendo con el precio anterior y se actualiza cuando vuelva.
     </div>
     <button class="btn bad" id="cBorrar" style="margin-top:14px">Borrar los datos de este celular</button>
-    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.8 · PRECIO IGUAL EN NEGOCIO Y DEPÓSITO</div>
+    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.9 · PRECIO IGUAL EN NEGOCIO Y DEPÓSITO</div>
   </section>
 </main>
 
@@ -380,14 +380,14 @@ function pintarNeg(){
   box.innerHTML = NEG.map(p => '<div class="fila" data-c="' + esc(p.cod) + '"><div class="n"><b>' + esc(p.des) + "</b><small>Cód. " + esc(p.cod) + '</small></div><div class="p">' + money(p.pre) + "</div></div>").join("");
 }
 let NEGALL = [], NEGALL_T = 0;
-try{ const c = JSON.parse(localStorage.getItem("depadm_neglista") || "null"); if (c && c.l){ NEGALL = c.l; NEGALL_T = c.t || 0; } }catch(_){}
+try{ const c = JSON.parse(localStorage.getItem("depadm_neglista2") || "null"); if (c && c.l){ NEGALL = c.l; NEGALL_T = c.t || 0; } }catch(_){}
 async function negCargarLista(forzar){
   if (!forzar && NEGALL.length && Date.now() - NEGALL_T < 600000) return;
   try{
     const r = await api("neg_lista");
-    NEGALL = (r.lista || []).map(x => ({ cod:String(x[0]), des:String(x[1]), pre:Number(x[2]) || 0, n:norm(x[0] + " " + x[1]) }));
+    NEGALL = (r.lista || []).map(x => ({ cod:String(x[0]), des:String(x[1]), pre:Number(x[2]) || 0, v:Number(x[3]) || 0, n:norm(x[0] + " " + x[1]) }));
     NEGALL_T = Date.now();
-    try{ localStorage.setItem("depadm_neglista", JSON.stringify({ l:NEGALL, t:NEGALL_T })); }catch(_){}
+    try{ localStorage.setItem("depadm_neglista2", JSON.stringify({ l:NEGALL, t:NEGALL_T })); }catch(_){}
     if ($("#nq").value.trim().length >= 2) negBuscar();
   }catch(_){}
 }
@@ -396,7 +396,10 @@ function negBuscar(){
   if (q.length < 2){ NEG = []; pintarNeg(); return; }
   if (!NEGALL.length){ $("#lNeg").innerHTML = '<div class="vacio">Cargando lista del negocio…</div>'; negCargarLista(true); return; }
   const w = q.split(/\s+/).filter(Boolean);
-  NEG = NEGALL.filter(p => { if (!p.n) p.n = norm(p.cod + " " + p.des); return w.every(t => p.n.indexOf(t) >= 0); }).slice(0, 60);
+  NEG = NEGALL.filter(p => { if (!p.n) p.n = norm(p.cod + " " + p.des); return w.every(t => p.n.indexOf(t) >= 0); });
+  const qq = $("#nq").value.trim();
+  NEG.sort((a, b) => ((b.cod === qq) - (a.cod === qq)) || ((b.v || 0) - (a.v || 0)));
+  NEG = NEG.slice(0, 60);
   pintarNeg();
   $("#nInfo").textContent = NEGALL.length.toLocaleString("es-AR") + " productos del negocio";
   if (!NEG.length) $("#lNeg").innerHTML = '<div class="vacio">No encontré nada con “' + esc($("#nq").value.trim()) + "”</div>";
