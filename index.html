@@ -149,7 +149,7 @@ input,button,select{font-family:inherit}
       Un precio cambiado acá le llega a la notebook de Augusto en <b>1 minuto como máximo</b> (si tiene internet). Si no tiene internet, sigue vendiendo con el precio anterior y se actualiza cuando vuelva.
     </div>
     <button class="btn bad" id="cBorrar" style="margin-top:14px">Borrar los datos de este celular</button>
-    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.7 · PRECIO IGUAL EN NEGOCIO Y DEPÓSITO</div>
+    <div class="ay" style="text-align:center;margin-top:14px">DEPÓSITO ADMIN v1.8 · PRECIO IGUAL EN NEGOCIO Y DEPÓSITO</div>
   </section>
 </main>
 
@@ -255,14 +255,14 @@ function ir(t){
   $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
   $$(".vista").forEach(v => v.classList.toggle("on", v.id === "v-" + t));
   $("main").scrollTop = 0;
-  if (t === "negocio") setTimeout(() => $("#nq").focus(), 100);
+  if (t === "negocio"){ negCargarLista(false); setTimeout(() => $("#nq").focus(), 100); }
   if (t === "ventas") cargarVentas();
   if (t === "cambios") cargarCambios();
 }
 $$("nav button").forEach(b => b.addEventListener("click", () => ir(b.dataset.t)));
 $("#bRef").addEventListener("click", () => {
   const t = ($$("nav button.on")[0] || {}).dataset; const v = t && t.t;
-  if (v === "negocio") negBuscar(); else if (v === "ventas") cargarVentas(); else if (v === "cambios") cargarCambios(); else cargarTabla(true);
+  if (v === "negocio") negCargarLista(true); else if (v === "ventas") cargarVentas(); else if (v === "cambios") cargarCambios(); else cargarTabla(true);
 });
 
 /* ---------- PRECIOS ---------- */
@@ -379,20 +379,29 @@ function pintarNeg(){
   if (!NEG.length){ box.innerHTML = ""; return; }
   box.innerHTML = NEG.map(p => '<div class="fila" data-c="' + esc(p.cod) + '"><div class="n"><b>' + esc(p.des) + "</b><small>Cód. " + esc(p.cod) + '</small></div><div class="p">' + money(p.pre) + "</div></div>").join("");
 }
-async function negBuscar(){
-  const q = $("#nq").value.trim(), n = ++NEG_SEQ;
-  if (q.length < 2){ NEG = []; pintarNeg(); return; }
-  chip("⟳ Buscando…", "cargando");
+let NEGALL = [], NEGALL_T = 0;
+try{ const c = JSON.parse(localStorage.getItem("depadm_neglista") || "null"); if (c && c.l){ NEGALL = c.l; NEGALL_T = c.t || 0; } }catch(_){}
+async function negCargarLista(forzar){
+  if (!forzar && NEGALL.length && Date.now() - NEGALL_T < 600000) return;
   try{
-    const r = await api("neg_buscar", { q:q });
-    if (n !== NEG_SEQ) return;
-    NEG = r.productos || []; pintarNeg(); chip("● En línea", "ok");
-    $("#nInfo").textContent = (r.total ? r.total.toLocaleString("es-AR") + " productos del negocio" : "Todavía no hay lista del negocio: hay que tocar ACTUALIZAR PRECIOS una vez en la PC del negocio") +
-      (r.pend ? " · " + r.pend + " cambio(s) esperando ser aplicados en el negocio" : "");
-    if (!NEG.length && r.total) $("#lNeg").innerHTML = '<div class="vacio">No encontré nada con “' + esc(q) + "”</div>";
-  }catch(e){ chip("○ " + e.message, "mal"); toast(e.message, true); }
+    const r = await api("neg_lista");
+    NEGALL = (r.lista || []).map(x => ({ cod:String(x[0]), des:String(x[1]), pre:Number(x[2]) || 0, n:norm(x[0] + " " + x[1]) }));
+    NEGALL_T = Date.now();
+    try{ localStorage.setItem("depadm_neglista", JSON.stringify({ l:NEGALL, t:NEGALL_T })); }catch(_){}
+    if ($("#nq").value.trim().length >= 2) negBuscar();
+  }catch(_){}
 }
-$("#nq").addEventListener("input", () => { clearTimeout(NEG_T); NEG_T = setTimeout(negBuscar, 400); });
+function negBuscar(){
+  const q = norm($("#nq").value.trim());
+  if (q.length < 2){ NEG = []; pintarNeg(); return; }
+  if (!NEGALL.length){ $("#lNeg").innerHTML = '<div class="vacio">Cargando lista del negocio…</div>'; negCargarLista(true); return; }
+  const w = q.split(/\s+/).filter(Boolean);
+  NEG = NEGALL.filter(p => { if (!p.n) p.n = norm(p.cod + " " + p.des); return w.every(t => p.n.indexOf(t) >= 0); }).slice(0, 60);
+  pintarNeg();
+  $("#nInfo").textContent = NEGALL.length.toLocaleString("es-AR") + " productos del negocio";
+  if (!NEG.length) $("#lNeg").innerHTML = '<div class="vacio">No encontré nada con “' + esc($("#nq").value.trim()) + "”</div>";
+}
+$("#nq").addEventListener("input", negBuscar);
 $("#lNeg").addEventListener("click", e => {
   const f = e.target.closest(".fila"); if (!f) return;
   const p = NEG.find(x => x.cod === f.dataset.c); if (!p) return;
@@ -438,7 +447,7 @@ $("#n2Ok").addEventListener("click", async () => {
       $("#q").value = cod; pintarLista();
       toast("✓ Creado en el DEPÓSITO: " + des + " " + money(pre) + ". Augusto lo recibe en ≤ 1 min");
     } else {
-      $("#nq").value = cod; negBuscar();
+      $("#nq").value = cod; negCargarLista(true);
       toast("✓ Creado: " + des + " " + money(pre) + ". Se carga en el negocio al tocar ACTUALIZAR PRECIOS");
     }
     cerrarNuevo();
